@@ -3,6 +3,8 @@
 * ``GET  /inventory/households/{id}/export?format=csv|json`` – viewer+
 * ``POST /inventory/households/{id}/import`` (multipart ``file``) – editor+;
   ``dry_run=true`` (default) returns a preview, ``dry_run=false`` commits.
+* ``POST /inventory/households/{id}/import/grocy`` (JSON body) – admin; same
+  preview/commit flow, but the data is fetched live from a Grocy instance.
 """
 import re
 from datetime import date
@@ -13,8 +15,14 @@ from fastapi.responses import Response
 
 from src.core.deps import CurrentUserId, DbSession
 from src.models.household_membership import MemberRole
-from src.schemas.inventory_transfer import DuplicateStrategy, ImportFormat, ImportResult
-from src.services.inventory_transfer_service import InventoryTransferService
+from src.schemas.inventory_transfer import (
+    DuplicateStrategy,
+    GrocyFetchRequest,
+    ImportFormat,
+    ImportResult,
+)
+from src.services.grocy_import import fetch_grocy_bundle, grocy_bundle_to_rows
+from src.services.inventory_transfer_service import InventoryTransferService, check_row_limit
 
 router = APIRouter(prefix="/inventory", tags=["Inventory import/export"])
 
@@ -81,5 +89,34 @@ async def import_inventory(
         on_duplicate=on_duplicate,
         dry_run=dry_run,
         location_meta=locations,
+        warnings=warnings,
+    )
+
+
+@router.post("/households/{household_id}/import/grocy", response_model=ImportResult)
+async def import_from_grocy(
+    household_id: int,
+    request: GrocyFetchRequest,
+    user_id: CurrentUserId,
+    db: DbSession,
+) -> ImportResult:
+    """Preview or commit an import fetched live from a Grocy instance.
+
+    Household admin only: the server makes outbound requests to a
+    caller-supplied URL (same trust level as configuring the Mealie
+    connection). The API key is used for this request only and never stored.
+    """
+    service = InventoryTransferService(db)
+    await service.household_service._check_user_role(household_id, user_id, MemberRole.ADMIN)
+    bundle = await fetch_grocy_bundle(str(request.base_url), request.api_key)
+    rows, warnings = grocy_bundle_to_rows(bundle)
+    check_row_limit(rows, service.settings.IMPORT_MAX_ROWS)
+    return await service.import_rows(
+        household_id,
+        user_id,
+        rows,
+        fmt=ImportFormat.GROCY,
+        on_duplicate=request.on_duplicate,
+        dry_run=request.dry_run,
         warnings=warnings,
     )

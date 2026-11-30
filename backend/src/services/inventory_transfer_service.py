@@ -63,6 +63,7 @@ from src.schemas.inventory_transfer import (
     TransferItem,
     TransferLocation,
 )
+from src.services.grocy_import import grocy_bundle_to_rows, looks_like_grocy_bundle
 from src.services.household_service import HouseholdService
 
 logger = setup_logging()
@@ -168,7 +169,11 @@ def detect_format(filename: str | None, content: bytes) -> ImportFormat:
         return ImportFormat.CSV
     stripped = content.lstrip(b"\xef\xbb\xbf \t\r\n")
     if name.endswith(".json") or stripped[:1] in (b"{", b"["):
-        return ImportFormat.JSON
+        try:
+            doc = json.loads(decode_text(content))
+        except json.JSONDecodeError:
+            return ImportFormat.JSON  # parse_json reports the error
+        return ImportFormat.GROCY if looks_like_grocy_bundle(doc) else ImportFormat.JSON
     return ImportFormat.CSV
 
 
@@ -246,11 +251,7 @@ def parse_json(
     else:
         raise ValidationError(message="JSON must be an export document or a list of items")
 
-    if len(items) > max_rows:
-        raise ValidationError(
-            message=f"File has more than the maximum of {max_rows} rows",
-            details={"max_rows": max_rows},
-        )
+    check_row_limit(items, max_rows)
     rows = [
         {k: v for k, v in item.items() if v is not None and v != ""}
         if isinstance(item, dict)
@@ -258,6 +259,15 @@ def parse_json(
         for item in items
     ]
     return rows, locations, warnings
+
+
+def check_row_limit(rows: list[Any], max_rows: int) -> None:
+    """Reject files with more rows than ``IMPORT_MAX_ROWS``."""
+    if len(rows) > max_rows:
+        raise ValidationError(
+            message=f"File has more than the maximum of {max_rows} rows",
+            details={"max_rows": max_rows},
+        )
 
 
 def _format_errors(exc: PydanticValidationError) -> list[str]:
@@ -301,7 +311,9 @@ class InventoryTransferService:
 
         household = await self.db.get(Household, household_id)
         if household is None:
-            raise NotFoundError(message="Household not found", details={"household_id": household_id})
+            raise NotFoundError(
+                message="Household not found", details={"household_id": household_id}
+            )
 
         locations = await self._household_locations(household_id)
         categories = await self._categories()
@@ -388,8 +400,17 @@ class InventoryTransferService:
         if fmt is ImportFormat.CSV:
             rows, warnings = parse_csv(content, max_rows)
             return fmt, rows, [], warnings
-        rows, locations, warnings = parse_json(content, max_rows)
-        return fmt, rows, locations, warnings
+        if fmt is ImportFormat.JSON:
+            rows, locations, warnings = parse_json(content, max_rows)
+            return fmt, rows, locations, warnings
+
+        try:
+            bundle = json.loads(decode_text(content))
+        except json.JSONDecodeError as e:
+            raise ValidationError(message=f"Invalid JSON: {e.msg} (line {e.lineno})") from e
+        rows, warnings = grocy_bundle_to_rows(bundle)
+        check_row_limit(rows, max_rows)
+        return fmt, rows, [], warnings
 
     async def import_rows(
         self,

@@ -10,7 +10,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, HttpUrl, field_validator
 
 EXPORT_FORMAT_NAME = "pantrie-inventory"
 EXPORT_FORMAT_VERSION = 1
@@ -82,6 +82,7 @@ class InventoryExportDocument(BaseModel):
 class ImportFormat(str, Enum):
     CSV = "csv"
     JSON = "json"
+    GROCY = "grocy"  # bundle of raw Grocy API responses (services/grocy_import.py)
 
 
 class DuplicateStrategy(str, Enum):
@@ -134,3 +135,12 @@ class ImportResult(BaseModel):
     warnings: list[str] = Field(default_factory=list)  # file-level notes
     rows: list[ImportRowResult]
 
+
+
+class GrocyFetchRequest(BaseModel):
+    """Pull stock straight from a Grocy instance's REST API."""
+
+    base_url: HttpUrl
+    api_key: str = Field(min_length=1, max_length=200)
+    dry_run: bool = True
+    on_duplicate: DuplicateStrategy = DuplicateStrategy.SKIP
