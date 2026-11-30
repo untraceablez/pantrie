@@ -79,6 +79,7 @@ nav:
       - Overview: user-guide/overview.md
       - Households: user-guide/households.md
       - Inventory Management: user-guide/inventory.md
+      - Import & Export: user-guide/import-export.md
       - Locations: user-guide/locations.md
       - Barcode Scanning & Product Search: user-guide/barcode-scanning.md
       - Custom Allergens: user-guide/allergens.md

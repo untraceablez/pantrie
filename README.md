@@ -153,10 +153,10 @@ integration — is functional today.
 - [x] Notifications & webhooks for inventory events
 - [x] OAuth (Google, Authentik) and email confirmation
 - [x] API clients for external apps (e.g. Mealie) to read/update inventory
+- [x] Inventory import/export (CSV + versioned JSON, preview before import, Grocy migration)
 
 **Planned:**
 
-- [ ] Import/export functionality
 - [ ] Photo/image upload for items
 - [ ] Multi-language support
 - [ ] Kubernetes deployment manifests

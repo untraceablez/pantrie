@@ -53,7 +53,7 @@ These were not separate user stories but are built and functional:
 | REST API + Swagger            | ✅ Done     | `/api/docs`, `/api/redoc` |
 | Automated test suite          | ❌ Missing  | Pytest scaffolding exists (`backend/tests/conftest.py`) but no real tests; only ad-hoc `backend/test_login.py`, `backend/test_setup.py`. No frontend tests. Conflicts with the constitution's Test-First (NON-NEGOTIABLE) principle |
 | Photo/image upload (S3/MinIO) | ❌ Missing  | `inventory_items.photo_url` field exists; MinIO is in `infrastructure/`; no upload service/route |
-| Import/export                 | ❌ Missing  | No routes |
+| Import/export                 | ✅ Done     | CSV + versioned JSON export, preview/commit import, Grocy importer; see docs/docs/user-guide/import-export.md |
 | Rate limiting                 | 🟡 Partial  | `RATE_LIMIT_EXCEEDED` error + config exist; no enforcement middleware |
 | Kubernetes manifests          | ❌ Missing  | `plan.md` targets K8s; only Docker Compose exists |
 | Real-time updates (SSE)       | ❌ Missing  | Specified in contracts; not implemented |
