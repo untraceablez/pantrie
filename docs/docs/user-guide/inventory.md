@@ -60,3 +60,8 @@ and you'll see warnings as items age.
   flagged with a warning when ingredients match.
 - What you have on hand drives recipe **makeability** — see
   [Recipes & Mealie](recipes.md).
+
+## Importing and exporting
+
+Back up your inventory as CSV or JSON, bulk-add items from a spreadsheet, or
+migrate from Grocy. See [Import & Export](import-export.md).

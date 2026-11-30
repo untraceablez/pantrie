@@ -16,6 +16,7 @@ vi.mock('./StapleManager', () => ({ default: () => <div>STAPLE MANAGER</div> }))
 vi.mock('./HouseholdMembers', () => ({ default: () => <div>HOUSEHOLD MEMBERS</div> }))
 vi.mock('./ApiClientManager', () => ({ default: () => <div>API CLIENTS</div> }))
 vi.mock('./MealieConnectionSettings', () => ({ default: () => <div>MEALIE SETTINGS</div> }))
+vi.mock('./InventoryImportExport', () => ({ default: () => <div>IMPORT EXPORT</div> }))
 
 const mockList = vi.mocked(householdSvc.listHouseholds)
 const mockUpdate = vi.mocked(householdSvc.updateHousehold)
@@ -49,6 +50,7 @@ describe('HouseholdSettings', () => {
     expect(screen.getByText('HOUSEHOLD MEMBERS')).toBeInTheDocument()
     expect(screen.getByText('LOCATION MANAGER')).toBeInTheDocument()
     expect(screen.getByText('MEALIE SETTINGS')).toBeInTheDocument()
+    expect(screen.getByText('IMPORT EXPORT')).toBeInTheDocument()
   })
 
   it('shows the empty state when there are no households', async () => {
