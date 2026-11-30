@@ -7,6 +7,7 @@ import StapleManager from './StapleManager'
 import HouseholdMembers from './HouseholdMembers'
 import ApiClientManager from './ApiClientManager'
 import MealieConnectionSettings from './MealieConnectionSettings'
+import InventoryImportExport from './InventoryImportExport'
 
 export default function HouseholdSettings() {
   const { user } = useAuthStore()
@@ -212,6 +213,15 @@ export default function HouseholdSettings() {
       {/* Location Manager */}
       {selectedHouseholdId && (
         <LocationManager householdId={selectedHouseholdId} canEdit={canEdit} />
+      )}
+
+      {/* Inventory import/export */}
+      {selectedHouseholdId && (
+        <InventoryImportExport
+          householdId={selectedHouseholdId}
+          canEdit={canEdit}
+          isAdmin={selectedHousehold?.user_role === 'admin'}
+        />
       )}
 
       {/* API Clients (Mealie integration) */}
