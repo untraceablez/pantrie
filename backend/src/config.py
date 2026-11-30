@@ -105,6 +105,10 @@ class Settings(BaseSettings):
     DEFAULT_PAGE_SIZE: int = 20
     MAX_PAGE_SIZE: int = 100
 
+    # Inventory import/export (docs/docs/user-guide/import-export.md)
+    IMPORT_MAX_UPLOAD_BYTES: int = Field(default=5 * 1024 * 1024, ge=1)  # 5 MiB
+    IMPORT_MAX_ROWS: int = Field(default=5000, ge=1)
+
     # Scheduled Notifications
     # The daily expiration / low-stock digest is driven by an in-process
     # APScheduler job (see src/core/scheduler.py). It assumes a SINGLE backend
